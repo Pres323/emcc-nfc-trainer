@@ -1,0 +1,185 @@
+{
+  "_meta": {
+    "note": "SAMPLE for format review only — 3 of 49 cards. Not the full dataset.",
+    "source": "GTA 08-11-015, Enhanced MILES Casualty Cards (EMCC), November 2021, DISTRIBUTION A (public release)",
+    "echelon_key": {
+      "poi": "Front Line Medic/CCP (point of injury / combat casualty care)",
+      "role1": "Role I (battalion aid station)",
+      "role2": "Role II (forward surgical / clearing)"
+    },
+    "extraction_notes": [
+      "Each physical card prints ONE vitals progression (poi -> role1 -> role2), not separate branching tables. Some cells carry an inline '(if treated)' qualifier.",
+      "Cells marked inferred:true are NOT printed on the card — they're clinically plausible values or branch logic I generated to satisfy the state-machine/rules requirement, per your instructions to flag anything invented.",
+      "'XXXX' on the card (value unobtainable at that echelon) is stored as null.",
+      "Card image/photo on the front is not reproduced (copyrighted training-aid artwork); only text fields are extracted."
+    ],
+    "player_tracking": {
+      "note": "The physical card's blank admin fields (Battle Roster #, Unit, OCT Call Sign/P2P, POI DTG, and the OCT STATUS/GIVEN WIA-DOW-RTD box) are runtime data filled in during an exercise, not static per-card facts — so they live under each card's 'admin_template' as the blank shape the app instantiates per session, and the actual filled-in values go in the app's session ledger (localStorage), one instance per scan/patient run, keyed by battle_roster + card id + session start time. This lets the same physical card be reused across multiple trainees/exercises without collision.",
+      "oct_status_enum": ["WIA", "DOW", "RTD"]
+    }
+  },
+  "cards": [
+    {
+      "id": 1,
+      "moi": "Burn",
+      "location": "L LEG",
+      "diagnosis": "L Leg 2nd Degree Burns",
+      "litter_ambulatory": "Litter",
+      "triage_answer": "Delayed",
+      "evac_answer": "Priority",
+      "patient_instructions": ["Lie down", "You can talk.", "You cannot walk."],
+      "admin_template": {
+        "card_fields": { "battle_roster": null, "unit": null, "oct_call_sign_p2p": null, "poi_dtg": null },
+        "echelon_fields": {
+          "poi":   { "time_arrived": null, "oct_status": null },
+          "role1": { "time_arrived": null, "oct_status": null },
+          "role2": { "time_arrived": null, "oct_status": null }
+        }
+      },
+      "states": {
+        "untreated": {
+          "inferred": false,
+          "note": "This is the card's single printed progression, used here as the baseline/no-critical-intervention-needed track since Delayed/Priority burns are not immediately life-threatening.",
+          "vitals": {
+            "poi":   { "rr": "22 without assistance", "lung_sounds": "Normal", "spo2": "98%", "pulse": "110 bpm", "pulse_location": "Dorsalis Pedis", "rate_rhythm": "Normal", "bp": "90/palp", "cap_refill": ">5 sec", "avpu": "A", "perrl": "Normal", "gcs": null, "temp": "98.3F" },
+            "role1": { "rr": "15", "lung_sounds": "Normal", "spo2": "98%", "pulse": "80 bpm", "pulse_location": "Dorsalis Pedis", "rate_rhythm": "Normal", "bp": "125/85", "cap_refill": ">5 sec", "avpu": "A", "perrl": "Normal", "gcs": "E=4, M=5, V=4", "temp": "98.3F" },
+            "role2": { "rr": "15", "lung_sounds": "Normal", "spo2": "98%", "pulse": "65 bpm", "pulse_location": "Dorsalis Pedis", "rate_rhythm": "Normal", "bp": "119/87", "cap_refill": ">5 sec", "avpu": "A", "perrl": "Normal", "gcs": "E=4, M=5, V=5", "temp": "98.3F" }
+          }
+        },
+        "treated": {
+          "inferred": true,
+          "note": "PDF gives no separate 'treated' table for this card. Same baseline vitals; treatment (burn dressing, pain control) affects comfort/trend more than these measured values, so reuse untreated's numbers and let the rules engine mark treatment status without altering vitals.",
+          "vitals": "same_as:untreated"
+        },
+        "deteriorating": {
+          "inferred": true,
+          "note": "Clinically plausible worsening if burn goes fully unaddressed for an extended period (dehydration/pain-driven tachycardia, no cooling/dressing). Not printed on the card.",
+          "vitals": {
+            "poi":   { "rr": "22 without assistance", "lung_sounds": "Normal", "spo2": "97%", "pulse": "110 bpm", "pulse_location": "Dorsalis Pedis", "rate_rhythm": "Normal", "bp": "90/palp", "cap_refill": ">5 sec", "avpu": "A", "perrl": "Normal", "gcs": null, "temp": "98.3F" },
+            "role1": { "rr": "24", "lung_sounds": "Normal", "spo2": "96%", "pulse": "128 bpm", "pulse_location": "Dorsalis Pedis", "rate_rhythm": "Fast/Thready", "bp": "95/60", "cap_refill": ">5 sec", "avpu": "V", "perrl": "Normal", "gcs": "E=4, M=5, V=4", "temp": "99.8F" },
+            "role2": { "rr": "26", "lung_sounds": "Normal", "spo2": "95%", "pulse": "135 bpm", "pulse_location": "Dorsalis Pedis", "rate_rhythm": "Fast/Thready", "bp": "88/58", "cap_refill": ">5 sec", "avpu": "V", "perrl": "Normal", "gcs": "E=4, M=5, V=4", "temp": "100.4F" }
+          }
+        }
+      },
+      "rules": [
+        { "action": "cover_burn_dressing", "goto": "treated", "note": "primary correct intervention" },
+        { "action": "iv_fluids", "goto": "treated", "note": "supportive; does not by itself satisfy the burn-care requirement", "inferred": true },
+        { "no_action_by_min": 60, "goto": "deteriorating", "inferred": true }
+      ]
+    },
+    {
+      "id": 2,
+      "moi": "Blast",
+      "location": "R FOOT",
+      "diagnosis": "R Foot Partial Amputation",
+      "litter_ambulatory": "Litter",
+      "triage_answer": "Delayed",
+      "evac_answer": "Priority",
+      "patient_instructions": ["You can talk", "You can walk."],
+      "admin_template": {
+        "card_fields": { "battle_roster": null, "unit": null, "oct_call_sign_p2p": null, "poi_dtg": null },
+        "echelon_fields": {
+          "poi":   { "time_arrived": null, "oct_status": null },
+          "role1": { "time_arrived": null, "oct_status": null },
+          "role2": { "time_arrived": null, "oct_status": null }
+        }
+      },
+      "states": {
+        "untreated": {
+          "inferred": false,
+          "vitals": {
+            "poi":   { "rr": "22", "lung_sounds": "Normal", "spo2": "98%", "pulse": "134 bpm", "pulse_location": "Femoral", "rate_rhythm": "Fast/Thready", "bp": "80/palp", "cap_refill": "<3 sec", "avpu": "A", "perrl": "Normal", "gcs": null, "temp": "98.1F" },
+            "role1": { "rr": "15", "lung_sounds": "Normal", "spo2": "98%", "pulse": "110 bpm", "pulse_location": "Femoral", "rate_rhythm": "Normal", "bp": "102/88", "cap_refill": "<3 sec", "avpu": "A", "perrl": "Normal", "gcs": "E=4, M=6, V=4", "temp": "98.1F" },
+            "role2": { "rr": "14", "lung_sounds": "Normal", "spo2": "98%", "pulse": "108 bpm", "pulse_location": "Radial", "rate_rhythm": "Normal", "bp": "105/89", "cap_refill": "<3 sec", "avpu": "A", "perrl": "Normal", "gcs": "E=4, M=6, V=4", "temp": "98.2F" }
+          }
+        },
+        "treated_fast": {
+          "inferred": true,
+          "note": "Hemorrhage controlled promptly (tourniquet/pressure dressing). Card's printed progression already reflects improving vitals by role1, so treated the printed track as this branch's outcome.",
+          "vitals": "same_as:untreated"
+        },
+        "deteriorating": {
+          "inferred": true,
+          "note": "Uncontrolled hemorrhage from a partial foot amputation if no hemostatic intervention.",
+          "vitals": {
+            "poi":   { "rr": "24", "lung_sounds": "Normal", "spo2": "96%", "pulse": "140 bpm", "pulse_location": "Femoral", "rate_rhythm": "Fast/Thready", "bp": "75/palp", "cap_refill": ">5 sec", "avpu": "A", "perrl": "Normal", "gcs": null, "temp": "97.5F" },
+            "role1": { "rr": "28", "lung_sounds": "Normal", "spo2": "92%", "pulse": "150 bpm", "pulse_location": "Femoral", "rate_rhythm": "Fast/Thready", "bp": "70/palp", "cap_refill": ">5 sec", "avpu": "V", "perrl": "Sluggish", "gcs": "E=3, M=5, V=4", "temp": "96.8F" },
+            "role2": { "rr": "30", "lung_sounds": "Normal", "spo2": "88%", "pulse": "unobtainable radial, weak carotid", "pulse_location": "Carotid", "rate_rhythm": "Thready", "bp": "60/palp", "cap_refill": ">5 sec", "avpu": "P", "perrl": "Sluggish", "gcs": "E=2, M=4, V=3", "temp": "96.0F" }
+          }
+        }
+      },
+      "rules": [
+        { "action": "tourniquet", "within_min": 5, "goto": "treated_fast" },
+        { "action": "pressure_dressing", "within_min": 10, "goto": "treated_fast", "note": "acceptable alternative if bleeding fully controlled", "inferred": true },
+        { "no_action_by_min": 15, "goto": "deteriorating" }
+      ]
+    },
+    {
+      "id": 23,
+      "moi": "GSW",
+      "location": "L SIDE",
+      "diagnosis": "Left side, Tension Pneumothorax / Chest GSW or Shrapnel",
+      "litter_ambulatory": "Litter",
+      "triage_answer": "Immediate",
+      "evac_answer": "Urgent",
+      "patient_instructions": ["You cannot talk.", "You cannot walk."],
+      "admin_template": {
+        "card_fields": { "battle_roster": null, "unit": null, "oct_call_sign_p2p": null, "poi_dtg": null },
+        "echelon_fields": {
+          "poi":   { "time_arrived": null, "oct_status": null },
+          "role1": { "time_arrived": null, "oct_status": null },
+          "role2": { "time_arrived": null, "oct_status": null }
+        }
+      },
+      "states": {
+        "untreated": {
+          "inferred": false,
+          "vitals": {
+            "poi": { "rr": 24, "lung_sounds": "Absent L side / decreased on R", "spo2": null, "spo2_note": "card cell illegible/blank at POI — pre-O2 room-air value, inferred", "pulse": "120 bpm", "pulse_location": "Radial", "rate_rhythm": "Rapid", "bp": null, "bp_note": "card cell illegible/blank at POI, inferred as hypotensive", "cap_refill": ">5 sec", "avpu": "A", "perrl": "Normal", "gcs": null, "temp": "98.1F" },
+            "role1": { "rr": 20, "lung_sounds": "Absent L side / decreased on R (untreated)", "spo2": "82% on room air", "pulse": "120 bpm", "pulse_location": "Radial", "rate_rhythm": "Rapid", "bp": "100/60", "cap_refill": "<5 sec", "avpu": "A", "perrl": "Normal", "gcs": "E=4, M=6, V=3", "temp": "98.1F" },
+            "role2": { "rr": 15, "lung_sounds": "Absent L side / decreased on R (untreated)", "spo2": "82% on room air", "pulse": "100 bpm", "pulse_location": "Radial", "rate_rhythm": "Rapid", "bp": "120/70", "cap_refill": "<2 sec", "avpu": "A", "perrl": "Normal", "gcs": "E=4, M=6, V=3", "temp": "98.1F" }
+          }
+        },
+        "treated_fast": {
+          "inferred": false,
+          "note": "Card's '(if treated)' cells at role1, plus chest-tube note at role2.",
+          "vitals": {
+            "poi": "same_as:untreated.poi",
+            "role1": { "rr": 20, "lung_sounds": "R Normal (if treated)", "spo2": "95% on O2", "pulse": "120 bpm", "pulse_location": "Radial", "rate_rhythm": "Rapid", "bp": "100/60", "cap_refill": "<5 sec", "avpu": "A", "perrl": "Normal", "gcs": "E=4, M=6, V=3", "temp": "98.1F" },
+            "role2": { "rr": 15, "lung_sounds": "Bilateral w/ chest tube", "spo2": "95% on O2", "pulse": "100 bpm", "pulse_location": "Radial", "rate_rhythm": "Normal", "bp": "120/70", "cap_refill": "<2 sec", "avpu": "A", "perrl": "Normal", "gcs": "E=4, M=6, V=3", "temp": "98.1F" }
+          }
+        },
+        "treated_late": {
+          "inferred": true,
+          "note": "Decompression performed but after enough delay that some hypoxic/hemodynamic insult already occurred; partial recovery instead of full. Not printed on the card.",
+          "vitals": {
+            "poi": "same_as:untreated.poi",
+            "role1": { "rr": 24, "lung_sounds": "R improving, still decreased (if treated late)", "spo2": "89% on O2", "pulse": "128 bpm", "pulse_location": "Radial", "rate_rhythm": "Rapid", "bp": "92/58", "cap_refill": ">3 sec", "avpu": "A", "perrl": "Normal", "gcs": "E=4, M=6, V=3", "temp": "97.6F" },
+            "role2": { "rr": 20, "lung_sounds": "Bilateral w/ chest tube, R still diminished", "spo2": "93% on O2", "pulse": "112 bpm", "pulse_location": "Radial", "rate_rhythm": "Normal", "bp": "105/65", "cap_refill": "<3 sec", "avpu": "A", "perrl": "Normal", "gcs": "E=4, M=6, V=3", "temp": "97.9F" }
+          }
+        },
+        "deteriorating": {
+          "inferred": true,
+          "note": "No decompression: tension physiology worsens (tracheal shift, obstructive shock).",
+          "vitals": {
+            "poi": "same_as:untreated.poi",
+            "role1": { "rr": 30, "lung_sounds": "Absent L side / absent R, tracheal shift", "spo2": "78% on room air", "pulse": "140 bpm", "pulse_location": "Carotid", "rate_rhythm": "Thready", "bp": "80/palp", "cap_refill": ">5 sec", "avpu": "V", "perrl": "Sluggish", "gcs": "E=3, M=5, V=3", "temp": "97.0F" },
+            "role2": { "rr": "agonal", "lung_sounds": "Absent L side / minimal R", "spo2": "70% on room air", "pulse": "weak carotid only", "pulse_location": "Carotid", "rate_rhythm": "Thready", "bp": "60/palp", "cap_refill": ">5 sec", "avpu": "P", "perrl": "Fixed/dilated L", "gcs": "E=1, M=3, V=2", "temp": "95.5F" }
+          }
+        },
+        "dead": {
+          "inferred": true,
+          "note": "Terminal state if deteriorating track's timer runs out with no intervention.",
+          "vitals": { "poi": "same_as:deteriorating.role2", "role1": null, "role2": null }
+        }
+      },
+      "rules": [
+        { "action": "needle_decompression", "within_min": 10, "goto": "treated_fast" },
+        { "action": "needle_decompression", "after_min": 10, "goto": "treated_late", "inferred": true },
+        { "action": "chest_seal_only", "goto": "deteriorating", "note": "occlusive seal alone does not relieve a tension pneumothorax and can worsen it without a burped/vented seal or decompression", "inferred": true },
+        { "no_action_by_min": 15, "goto": "deteriorating", "inferred": true },
+        { "state": "deteriorating", "no_action_by_min": 25, "goto": "dead", "inferred": true }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0a0a0a" />
+<title>EMCC NFC Writer</title>
+<link rel="icon" href="../app/icon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<header>
+  <h1>EMCC NFC WRITER</h1>
+  <p>Writes an ID-only payload (<code>emcc:card:N</code>) to a blank NTAG213/215 sticker. All clinical data stays in the app's <code>data/cards.json</code> — never written to the tag.</p>
+</header>
+
+<main>
+  <div id="support-banner" class="banner" hidden></div>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="write">WRITE</button>
+    <button class="tab-btn" data-tab="verify">VERIFY</button>
+    <button class="tab-btn" data-tab="batch">BATCH</button>
+  </nav>
+
+  <!-- WRITE -->
+  <section id="panel-write" class="panel active">
+    <select id="write-card-select"></select>
+    <button id="write-btn" class="big-btn primary">TAP TAG TO WRITE</button>
+    <p id="write-status" class="status-text"></p>
+
+    <div class="card-block">
+      <h3>Manual fallback</h3>
+      <p>If Web NFC isn't available, write this exact payload using another NFC-writing app (e.g. NFC Tools):</p>
+      <div class="payload-row">
+        <code id="write-payload">emcc:card:1</code>
+        <button id="write-copy">Copy</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- VERIFY -->
+  <section id="panel-verify" class="panel">
+    <button id="verify-btn" class="big-btn primary">TAP TAG TO VERIFY</button>
+    <p id="verify-status" class="status-text"></p>
+    <div id="verify-result" class="card-block" hidden></div>
+  </section>
+
+  <!-- BATCH -->
+  <section id="panel-batch" class="panel">
+    <p class="status-text">Queues cards 1–49. Tap each blank tag when prompted; on a successful write it auto-advances to the next card.</p>
+    <div class="batch-progress" id="batch-progress"></div>
+    <button id="batch-write-btn" class="big-btn primary">TAP TAG FOR CARD <span id="batch-current-id">1</span></button>
+    <p id="batch-status" class="status-text"></p>
+    <div class="controls-row">
+      <button id="batch-skip">Skip card</button>
+      <button id="batch-restart">Restart batch</button>
+    </div>
+  </section>
+</main>
+
+<script type="module" src="writer.js"></script>
+</body>
+</html>
