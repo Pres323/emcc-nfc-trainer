@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="emcc_bg">#0A0A0A</color>
+    <color name="emcc_bg_raised">#171717</color>
+    <color name="emcc_accent">#FFB700</color>
+    <color name="ic_launcher_background">#0A0A0A</color>
+</resources>

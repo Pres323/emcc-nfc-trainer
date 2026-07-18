@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">EMCC Trainer</string>
+    <string name="menu_trainer">Trainer</string>
+    <string name="menu_writer">Tag writer</string>
+</resources>

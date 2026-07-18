@@ -9,10 +9,32 @@ const state = {
   },
 };
 
-const supported = "NDEFReader" in window;
+// Native bridge injected by the Android app (/android); falls back to Web NFC.
+const nativeNfc = !!(window.EmccNative && window.EmccNative.hasNfc());
+const supported = nativeNfc || "NDEFReader" in window;
 
 function payloadFor(cardId) {
   return `emcc:card:${cardId}`;
+}
+
+/** Write one tag, resolving on success. Uses the native bridge when present. */
+function writeTagOnce(payload, signal) {
+  if (nativeNfc) {
+    return new Promise((resolve, reject) => {
+      const onAbort = () => window.EmccNative.cancelWrite();
+      if (signal) signal.addEventListener("abort", onAbort, { once: true });
+      window.__emccNativeWriteResult = (ok, msg) => {
+        delete window.__emccNativeWriteResult;
+        if (signal) signal.removeEventListener("abort", onAbort);
+        if (ok) resolve();
+        else reject(new Error(msg || "Write failed"));
+      };
+      window.EmccNative.writeTag(payload);
+    });
+  }
+  const writer = new NDEFReader();
+  const options = signal ? { signal } : undefined;
+  return writer.write({ records: [{ recordType: "text", data: payload }] }, options);
 }
 
 function cardLabel(id) {
@@ -41,7 +63,7 @@ function showSupportBanner() {
     document.getElementById("write-btn").disabled = true;
     document.getElementById("verify-btn").disabled = true;
     document.getElementById("batch-write-btn").disabled = true;
-  } else if (!window.isSecureContext) {
+  } else if (!nativeNfc && !window.isSecureContext) {
     banner.hidden = false;
     banner.classList.add("error");
     banner.textContent = "Web NFC requires HTTPS (or localhost). Serve this page over a secure origin to write tags.";
@@ -105,8 +127,7 @@ function wireWrite() {
     const id = document.getElementById("write-card-select").value;
     setStatus("write-status", "Hold phone near blank tag…");
     try {
-      const writer = new NDEFReader();
-      await writer.write({ records: [{ recordType: "text", data: payloadFor(id) }] });
+      await writeTagOnce(payloadFor(id));
       setStatus("write-status", `Wrote card #${id} to tag.`, "ok");
     } catch (err) {
       setStatus("write-status", `Write failed: ${err.message}`, "err");
@@ -119,6 +140,14 @@ function wireVerify() {
     if (!supported) return;
     setStatus("verify-status", "Hold phone near tag to verify…");
     document.getElementById("verify-result").hidden = true;
+    if (nativeNfc) {
+      window.__emccNativeScan = (cardId) => {
+        setStatus("verify-status", "Tag read.", "ok");
+        renderVerifyResult(cardId);
+      };
+      window.__emccNativeScanError = (msg) => setStatus("verify-status", msg, "err");
+      return;
+    }
     try {
       const reader = new NDEFReader();
       const controller = new AbortController();
@@ -199,8 +228,7 @@ async function runBatch() {
     const controller = new AbortController();
     state.batch.controller = controller;
     try {
-      const writer = new NDEFReader();
-      await writer.write({ records: [{ recordType: "text", data: payloadFor(id) }] }, { signal: controller.signal });
+      await writeTagOnce(payloadFor(id), controller.signal);
       state.batch.statuses[state.batch.index] = "done";
       setStatus("batch-status", `Wrote card #${id}. Advancing…`, "ok");
       state.batch.index++;

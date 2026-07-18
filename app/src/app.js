@@ -233,6 +233,14 @@ async function main() {
     }).catch(() => {});
   }
 
+  // Native Android build: a tag tap loads that card even without arming
+  // the scan button first — the host app delivers reads to this handler
+  // whenever no explicit scan session is active.
+  if (window.EmccNative && window.EmccNative.hasNfc()) {
+    window.__emccNativeDefaultScan = (cardId) => loadCardById(cardId);
+    document.getElementById("offline-badge").hidden = false;
+  }
+
   setInterval(tick, 1000);
 }
 

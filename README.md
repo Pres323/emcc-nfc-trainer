@@ -29,6 +29,7 @@ treatment ledger that follows the casualty up the evacuation chain.
 |---|---|---|
 | [`nfc-writer/`](nfc-writer) | Writes a card-ID-only payload (`emcc:card:N`) to blank NTAG213/215 stickers — write / verify / batch-write-a-whole-deck modes. | [nfc-writer/README.md](nfc-writer/README.md) |
 | [`app/`](app) | The casualty simulation itself: scan → casualty presentation → MARCH treatment checklist → handoff ledger → OC/T admin/grading mode. Works offline once loaded. | [app/README.md](app/README.md) |
+| [`android/`](android) | **Standalone Android app (APK)** bundling both tools with native NFC — install once, no browser or server needed. CI builds a downloadable APK on every push. | [android/README.md](android/README.md) |
 
 Both read the same [`data/cards.json`](data/cards.json) — the writer only
 ever puts an ID on a tag, all clinical content is looked up from this file
@@ -66,8 +67,14 @@ tag.
 
 ## Setup
 
-No build tooling, no framework, no accounts/server — clone and serve
-statically:
+**Easiest path: the Android app.** Go to the repo's **Actions** tab → latest
+**android-apk** run → download the `emcc-trainer-apk` artifact and sideload
+`app-debug.apk` onto your phone. Everything (both tools, all 49 cards,
+native NFC) is inside the APK — no server, no browser, no URL. Details in
+[android/README.md](android/README.md).
+
+**Or run the web version** — no build tooling, no accounts/server — clone
+and serve statically:
 
 ```sh
 git clone <this repo>
@@ -97,6 +104,7 @@ emcc-nfc-trainer/
 │   └── cards.json          — all 49 cards, extracted from the official EMCC PDF
 ├── nfc-writer/             — Part 1: tag writing utility
 ├── app/                    — Part 2: the simulation app
+├── android/                — Part 3: standalone Android app (APK) wrapping both
 └── docs/
     ├── card-assembly.md    — embedding tags in laminated cards
     └── screenshots.md      — screenshots (placeholder)

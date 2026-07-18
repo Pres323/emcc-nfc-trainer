@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Emcc" parent="Theme.AppCompat">
+        <item name="colorPrimary">@color/emcc_bg_raised</item>
+        <item name="colorPrimaryDark">@color/emcc_bg</item>
+        <item name="colorAccent">@color/emcc_accent</item>
+        <item name="android:windowBackground">@color/emcc_bg</item>
+        <item name="android:statusBarColor">@color/emcc_bg</item>
+        <item name="android:navigationBarColor">@color/emcc_bg</item>
+    </style>
+</resources>
