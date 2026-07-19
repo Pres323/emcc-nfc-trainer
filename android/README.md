@@ -23,18 +23,19 @@ repo. No browser, no server, no URL to type — install it once and everything
 
 ## Getting the APK (no Android Studio needed)
 
-Every push that touches the app builds an APK in CI:
+Every push that touches the app builds an APK in CI and refreshes the
+rolling **latest** release. On your phone, just open:
 
-1. Repo → **Actions** tab → **android-apk** workflow → latest green run.
-2. Download the **emcc-trainer-apk** artifact (a zip containing
-   `app-debug.apk`).
-3. Copy the APK to your phone (download it there directly, or transfer it),
-   tap it, and allow **Install unknown apps** for your browser/file manager
-   when prompted. Android will warn that it's not from the Play Store —
-   that's expected for a sideloaded personal app.
+> **https://github.com/Pres323/emcc-nfc-trainer/releases/latest**
 
-You can also trigger a build manually: Actions → android-apk → **Run
-workflow**.
+and tap **`emcc-trainer.apk`** under Assets — a direct download, no zip, no
+login. Then tap the downloaded file, allow **Install unknown apps** for
+your browser when prompted, and install. Android will warn that it's not
+from the Play Store — that's expected for a sideloaded personal app.
+
+(The same APK is also attached to each CI run as an Actions artifact named
+`emcc-trainer-apk`, and you can trigger a fresh build manually via
+Actions → android-apk → **Run workflow**.)
 
 > The CI build is debug-signed, which is fine for personal sideloading.
 > If you ever want a Play-Store-ready release build, generate a keystore and

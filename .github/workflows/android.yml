@@ -11,6 +11,9 @@ on:
       - ".github/workflows/android.yml"
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -35,3 +38,19 @@ jobs:
           name: emcc-trainer-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+      - name: Rename APK for release
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk emcc-trainer.apk
+
+      # Keeps a rolling "latest" release so the newest APK is always at:
+      # https://github.com/Pres323/emcc-nfc-trainer/releases/latest/download/emcc-trainer.apk
+      - name: Publish/refresh "latest" release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Latest build
+          body: |
+            Rolling build of the EMCC Trainer Android app from the newest commit on `main`.
+            Download `emcc-trainer.apk` below and sideload it — see android/README.md.
+          files: emcc-trainer.apk
+          make_latest: true
