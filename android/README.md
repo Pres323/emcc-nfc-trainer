@@ -37,6 +37,13 @@ from the Play Store — that's expected for a sideloaded personal app.
 `emcc-trainer-apk`, and you can trigger a fresh build manually via
 Actions → android-apk → **Run workflow**.)
 
+> **Upgrading from v1.0:** builds up to v1.0 were signed with a throwaway
+> per-runner key, so Android will refuse to install v1.1+ over them —
+> uninstall the old copy once, then install the new APK. From v1.1 on, a
+> fixed debug keystore is checked into `android/keystore/` (standard
+> well-known "android" password — sideload convenience, not a secret), so
+> future updates install straight over the top.
+
 > The CI build is debug-signed, which is fine for personal sideloading.
 > If you ever want a Play-Store-ready release build, generate a keystore and
 > add a `signingConfig` for the `release` build type.

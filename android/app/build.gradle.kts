@@ -11,13 +11,29 @@ android {
         applicationId = "com.emcc.trainer"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
+    }
+
+    // Checked-in debug keystore (standard well-known "android" password) so
+    // every CI build is signed identically — otherwise each fresh runner
+    // invents its own key and updated APKs refuse to install over the old
+    // one. Debug/sideload use only; not a secret worth protecting.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("../keystore/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+        }
+        debug {
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 
@@ -53,6 +69,5 @@ tasks.named("preBuild") {
 dependencies {
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.activity:activity-ktx:1.9.1")
-    implementation("androidx.webkit:webkit:1.11.0")
     implementation("androidx.core:core-ktx:1.13.1")
 }

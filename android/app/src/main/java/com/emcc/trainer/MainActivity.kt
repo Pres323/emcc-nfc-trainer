@@ -3,6 +3,7 @@ package com.emcc.trainer
 import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Intent
+import android.net.Uri
 import android.nfc.NdefMessage
 import android.nfc.NdefRecord
 import android.nfc.NfcAdapter
@@ -14,14 +15,15 @@ import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
 import android.webkit.JavascriptInterface
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.addCallback
 import androidx.appcompat.app.AppCompatActivity
-import androidx.webkit.WebViewAssetLoader
 import org.json.JSONObject
+import java.io.ByteArrayInputStream
 import java.io.IOException
 
 /**
@@ -33,6 +35,13 @@ import java.io.IOException
  *  native -> JS: __emccNativeScan(cardId) | __emccNativeDefaultScan(cardId)
  *                __emccNativeScanError(msg)
  *                __emccNativeWriteResult(ok, msg)
+ *
+ * Assets are served by intercepting requests to a fake HTTPS origin and
+ * answering them from the APK's assets directly — hand-rolled (rather than
+ * WebViewAssetLoader) so both shouldInterceptRequest overloads are covered,
+ * including the deprecated String one that some OEM WebViews still call,
+ * and so failures surface as readable in-app diagnostics instead of the
+ * browser's "webpage not available".
  */
 class MainActivity : AppCompatActivity() {
 
@@ -49,10 +58,6 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         nfcAdapter = NfcAdapter.getDefaultAdapter(this)
 
-        val assetLoader = WebViewAssetLoader.Builder()
-            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
-            .build()
-
         webView = WebView(this)
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true
@@ -61,7 +66,24 @@ class MainActivity : AppCompatActivity() {
             override fun shouldInterceptRequest(
                 view: WebView,
                 request: WebResourceRequest,
-            ): WebResourceResponse? = assetLoader.shouldInterceptRequest(request.url)
+            ): WebResourceResponse? = serveAsset(request.url)
+
+            @Deprecated("Deprecated in Java")
+            @Suppress("OverridingDeprecatedMember")
+            override fun shouldInterceptRequest(
+                view: WebView,
+                url: String,
+            ): WebResourceResponse? = serveAsset(Uri.parse(url))
+
+            override fun onReceivedError(
+                view: WebView,
+                request: WebResourceRequest,
+                error: WebResourceError,
+            ) {
+                if (request.isForMainFrame) {
+                    showDiagnostic(view, request.url.toString(), error.errorCode, error.description?.toString())
+                }
+            }
         }
         webView.addJavascriptInterface(Bridge(), "EmccNative")
         setContentView(webView)
@@ -71,6 +93,47 @@ class MainActivity : AppCompatActivity() {
         }
 
         webView.loadUrl(TRAINER_URL)
+    }
+
+    /** Serve app://-style requests for our fake origin from bundled assets. */
+    private fun serveAsset(url: Uri): WebResourceResponse? {
+        if (url.host != HOST) return null
+        val path = url.path ?: return null
+        if (!path.startsWith(ASSET_PREFIX)) return null
+        val assetPath = path.removePrefix(ASSET_PREFIX)
+        return try {
+            val stream = assets.open(assetPath)
+            WebResourceResponse(mimeFor(assetPath), "utf-8", stream)
+        } catch (e: IOException) {
+            val body = "Missing bundled asset: $assetPath".toByteArray(Charsets.UTF_8)
+            WebResourceResponse(
+                "text/plain", "utf-8", 404, "Not Found",
+                mapOf("Content-Type" to "text/plain"), ByteArrayInputStream(body)
+            )
+        }
+    }
+
+    private fun mimeFor(path: String): String = when {
+        path.endsWith(".html") -> "text/html"
+        path.endsWith(".js") || path.endsWith(".mjs") -> "text/javascript"
+        path.endsWith(".css") -> "text/css"
+        path.endsWith(".json") -> "application/json"
+        path.endsWith(".svg") -> "image/svg+xml"
+        path.endsWith(".webmanifest") -> "application/manifest+json"
+        path.endsWith(".png") -> "image/png"
+        else -> "application/octet-stream"
+    }
+
+    private fun showDiagnostic(view: WebView, url: String, code: Int, description: String?) {
+        val html = """
+            <html><body style="background:#0a0a0a;color:#f5f5f5;font-family:sans-serif;padding:24px">
+            <h2 style="color:#ffb700">EMCC Trainer — load error</h2>
+            <p>The app shell failed to load its bundled page. Please report this exact info:</p>
+            <pre style="white-space:pre-wrap;background:#171717;padding:12px;border-radius:8px">URL: $url
+Error: $code ${description ?: ""}</pre>
+            </body></html>
+        """.trimIndent()
+        view.post { view.loadDataWithBaseURL(null, html, "text/html", "utf-8", null) }
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
@@ -230,7 +293,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     companion object {
-        private const val BASE = "https://appassets.androidx.dev/assets/www"
+        private const val HOST = "appassets.androidx.dev"
+        private const val ASSET_PREFIX = "/assets/"
+        private const val BASE = "https://$HOST${ASSET_PREFIX}www"
         private const val TRAINER_URL = "$BASE/app/index.html"
         private const val WRITER_URL = "$BASE/nfc-writer/index.html"
         private const val MENU_TRAINER = 1
